@@ -1,47 +1,47 @@
 package com.example.lab_week_12
 
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.lab_week_12.ui.theme.LAB_WEEK_12Theme
+import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
+    private lateinit var movieAdapter: MovieAdapter
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            LAB_WEEK_12Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+        setContentView(R.layout.activity_main)
+        
+        movieAdapter = MovieAdapter()
+        val recyclerView: RecyclerView = findViewById(R.id.movie_list)
+        recyclerView.adapter = movieAdapter
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        
+        val movieRepository = (application as MovieApplication).movieRepository
+        val movieViewModel = ViewModelProvider(
+            this, object : ViewModelProvider.Factory {
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    return MovieViewModel(movieRepository) as T
                 }
             }
+        )[MovieViewModel::class.java]
+        
+        movieViewModel.popularMovies.observe(this) { popularMovies ->
+            Log.d("MainActivity", "Received ${popularMovies.size} movies")
+            movieAdapter.addMovies(
+                popularMovies.sortedByDescending { it.popularity }
+            )
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    LAB_WEEK_12Theme {
-        Greeting("Android")
+        
+        movieViewModel.error.observe(this) { error ->
+            Log.d("MainActivity", "Error: $error")
+            if (error.isNotEmpty()) {
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 }
