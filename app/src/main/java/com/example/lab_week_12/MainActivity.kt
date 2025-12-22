@@ -2,12 +2,14 @@ package com.example.lab_week_12
 
 import android.os.Bundle
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import java.util.Calendar
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var movieAdapter: MovieAdapter
@@ -30,17 +32,19 @@ class MainActivity : ComponentActivity() {
             }
         )[MovieViewModel::class.java]
         
-        movieViewModel.popularMovies.observe(this) { popularMovies ->
-            Log.d("MainActivity", "Received ${popularMovies.size} movies")
-            movieAdapter.addMovies(
-                popularMovies.sortedByDescending { it.popularity }
-            )
-        }
-        
-        movieViewModel.error.observe(this) { error ->
-            Log.d("MainActivity", "Error: $error")
-            if (error.isNotEmpty()) {
-                Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    movieViewModel.popularMovies.collect { movies ->
+                        Log.d("MainActivity", "Received ${movies.size} movies")
+                        movieAdapter.addMovies(movies.sortedByDescending { it.popularity })
+                    }
+                }
+                launch {
+                    movieViewModel.error.collect { error ->
+                        Log.d("MainActivity", "Error: $error")
+                    }
+                }
             }
         }
     }
