@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 launch {
                     movieViewModel.popularMovies.collect { movies ->
                         Log.d("MainActivity", "Received ${movies.size} movies")
-                        movieAdapter.addMovies(movies.sortedByDescending { it.popularity })
+                        movieAdapter.addMovies(movies)
                     }
                 }
                 launch {

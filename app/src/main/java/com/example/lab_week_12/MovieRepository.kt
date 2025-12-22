@@ -10,7 +10,8 @@ class MovieRepository(private val movieService: MovieService) {
 
     fun fetchMovies(): Flow<List<Movie>> {
         return flow {
-            emit(movieService.getPopularMovies("Bearer $apiKey").results)
+            emit(movieService.getPopularMovies("Bearer $apiKey").results
+                .sortedByDescending { it.popularity })
         }.flowOn(Dispatchers.IO)
     }
 }
